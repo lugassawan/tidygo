@@ -82,6 +82,29 @@ func positives(a, b, c, d bool, p *node, ch <-chan bool, x first, y second) {
 			}
 		}
 	}
+	if x := a; x {
+		if b {
+			if c { // want `use "if b && c"`
+				use()
+			}
+		}
+	}
+	if a {
+		if b {
+			if c { // want `use "if b && c"`
+				use()
+			}
+		}
+	} else {
+		use()
+	}
+	if a {
+		if func() bool { // want `use "if a && func\(\) bool \{\\n\\treturn b\\n\}\(\)"`
+			return b
+		}() {
+			use()
+		}
+	}
 }
 
 func negatives(a, b bool) {
@@ -153,8 +176,7 @@ func negatives(a, b bool) {
 	if a {
 	label:
 		if b {
-			use()
+			goto label
 		}
-		goto label
 	}
 }
