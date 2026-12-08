@@ -18,12 +18,15 @@ custom-gcl
 *.dylib
 *.test
 *.out
+bin/
+dist/
 
 # Coverage output
 coverage/
 *.coverprofile
 coverage.out
 coverage.html
+profile.cov
 
 # Go workspace
 go.work
@@ -47,6 +50,15 @@ vendor/
 .claude/scheduled_tasks.lock
 .claude/worktrees/
 .claude/cache/
+
+# Superpowers SDD scratch (plans + per-plan workspaces)
+.superpowers/
+docs/superpowers/
+
+# Env and local config files
+.env
+*local.yml
+*local.json
 
 # Temporary files
 tmp/
