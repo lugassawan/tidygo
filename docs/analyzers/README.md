@@ -45,6 +45,7 @@ One page per analyzer, grouped by what it checks. Each page has a description an
 ## Security
 
 - [aeadcipher](aeadcipher.md)
+- [execpath](execpath.md)
 - [hardcodedip](hardcodedip.md)
 - [jwtnone](jwtnone.md)
 - [weakpwhash](weakpwhash.md)

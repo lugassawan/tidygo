@@ -29,6 +29,7 @@ Each name links to the analyzer's page, grouped in the [index](docs/analyzers/RE
 | [`elseifelse`](docs/analyzers/elseifelse.md) | Requires an `if … else if` chain to end in a final `else` (opt-in) |
 | [`emptycomment`](docs/analyzers/emptycomment.md) | Forbids `/* */` comments that contain only whitespace and `*` |
 | [`emptyfunc`](docs/analyzers/emptyfunc.md) | Requires a comment inside function bodies with no statements |
+| [`execpath`](docs/analyzers/execpath.md) | Reports `os/exec` commands whose program is found via `PATH` (opt-in) |
 | [`funcname`](docs/analyzers/funcname.md) | Forbids underscores in function and method names (configurable) |
 | [`hardcodedip`](docs/analyzers/hardcodedip.md) | Reports hard-coded IP address literals (opt-in) |
 | [`ifacename`](docs/analyzers/ifacename.md) | Requires single-method interfaces to be named after their method (`Read` → `Reader`) (configurable) |

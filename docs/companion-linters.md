@@ -15,6 +15,7 @@ Checked against golangci-lint v2.15.0, the version in the README's `.custom-gcl.
 | Functions should not have identical implementations | [`dupfunc`](analyzers/dupfunc.md) | `dupl` (token threshold) |
 | Mergeable if statements should be combined (S1066) | [`collapsibleif`](analyzers/collapsibleif.md) | |
 | Hard-coded IP address (S1313) | [`hardcodedip`](analyzers/hardcodedip.md) | |
+| Executing OS commands found via PATH (S4036) | [`execpath`](analyzers/execpath.md) | |
 
 ## Standard default set
 
@@ -103,7 +104,7 @@ Enable `gosec` under `linters.enable`. The G7xx rules are taint analyses and G12
 | Open redirect | G710 |
 | Clear-text protocols | revive `unsecure-url-scheme` (partial) |
 
-tidygo's own security analyzers ([`aeadcipher`](analyzers/aeadcipher.md), [`hardcodedip`](analyzers/hardcodedip.md), [`jwtnone`](analyzers/jwtnone.md), [`weakpwhash`](analyzers/weakpwhash.md)) complement gosec.
+tidygo's own security analyzers ([`aeadcipher`](analyzers/aeadcipher.md), [`execpath`](analyzers/execpath.md), [`hardcodedip`](analyzers/hardcodedip.md), [`jwtnone`](analyzers/jwtnone.md), [`weakpwhash`](analyzers/weakpwhash.md)) complement gosec.
 
 ## Example
 
