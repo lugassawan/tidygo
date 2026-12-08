@@ -9,44 +9,99 @@ const (
 	read = "Read"
 	// readLower is a defensive input: checkSpec skips unexported methods, so the
 	// helpers never see one in practice, but they stay first-letter-case insensitive.
-	readLower = "read"
-	readFrom  = "ReadFrom"
-	serveHTTP = "ServeHTTP"
-	closeM    = "Close"
-	copyM     = "Copy"
-	stopM     = "Stop"
-	visitM    = "Visit"
-	validateM = "Validate"
+	readLower   = "read"
+	readFrom    = "ReadFrom"
+	serveHTTP   = "ServeHTTP"
+	closeM      = "Close"
+	copyM       = "Copy"
+	stopM       = "Stop"
+	visitM      = "Visit"
+	validateM   = "Validate"
+	formatM     = "Format"
+	commitM     = "Commit"
+	editM       = "Edit"
+	getUser     = "GetUser"
+	getUserByID = "GetUserByID"
+	readByte    = "ReadByte"
+	marshalJSON = "MarshalJSON"
+	roundTrip   = "RoundTrip"
+	stringM     = "String"
+	writeTo     = "WriteTo"
+	httpWord    = "HTTP"
 
-	reader     = "Reader"
-	closer     = "Closer"
-	copier     = "Copier"
-	stopper    = "Stopper"
-	visitor    = "Visitor"
-	validator  = "Validator"
-	readerFrom = "ReaderFrom"
+	reader         = "Reader"
+	closer         = "Closer"
+	copier         = "Copier"
+	stopper        = "Stopper"
+	visitor        = "Visitor"
+	validator      = "Validator"
+	readerFrom     = "ReaderFrom"
+	formatter      = "Formatter"
+	committer      = "Committer"
+	editor         = "Editor"
+	getter         = "Getter"
+	userGetter     = "UserGetter"
+	userByIDGetter = "UserByIDGetter"
+	byteReader     = "ByteReader"
+	jsonMarshaler  = "JSONMarshaler"
+	roundTripper   = "RoundTripper"
 )
 
-func TestFirstWord(t *testing.T) {
+func TestSplitWords(t *testing.T) {
 	cases := []struct {
 		name string
-		want string
+		want []string
 	}{
-		{name: read, want: read},
-		{name: readFrom, want: read},
-		{name: serveHTTP, want: "Serve"},
-		{name: readLower, want: readLower},
-		{name: "HTTPServe", want: "HTTP"},
-		{name: "ID", want: "ID"},
-		{name: "X", want: "X"},
-		{name: "", want: ""},
+		{name: read, want: []string{read}},
+		{name: readFrom, want: []string{read, "From"}},
+		{name: serveHTTP, want: []string{"Serve", httpWord}},
+		{name: "HTTPServe", want: []string{httpWord, "Serve"}},
+		{name: "GetHTTPClient", want: []string{"Get", httpWord, "Client"}},
+		{name: marshalJSON, want: []string{"Marshal", "JSON"}},
+		{name: "Base64Encode", want: []string{"Base64", "Encode"}},
+		{name: "ID", want: []string{"ID"}},
+		{name: "X", want: []string{"X"}},
+		{name: readLower, want: []string{readLower}},
+		{name: "", want: nil},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			if got := firstWord(c.name); got != c.want {
-				t.Errorf("firstWord(%q) = %q, want %q", c.name, got, c.want)
+			if got := splitWords(c.name); !slices.Equal(got, c.want) {
+				t.Errorf("splitWords(%q) = %q, want %q", c.name, got, c.want)
 			}
 		})
+	}
+}
+
+func TestIsNonVerb(t *testing.T) {
+	skipped := []string{
+		"IsEvent", "HasNext", "CanRetry", "ShouldSkip", "Error", "ID", "Len", "Key", "Size", "Type", "Kind",
+	}
+	for _, method := range skipped {
+		if !isNonVerb(method) {
+			t.Errorf("isNonVerb(%q) = false, want true", method)
+		}
+	}
+	// A predicate prefix must be a whole word, and a non-verb word must be the whole method.
+	checked := []string{"Issue", "Cancel", "Hash", stringM, "Value", "Name", "TypeCheck", ""}
+	for _, method := range checked {
+		if isNonVerb(method) {
+			t.Errorf("isNonVerb(%q) = true, want false", method)
+		}
+	}
+}
+
+// TestTablesAreAccepted pins that every built-in spelling passes the check it feeds.
+func TestTablesAreAccepted(t *testing.T) {
+	for word, noun := range irregularNouns {
+		if got := agentNouns(word); !slices.Contains(got, noun) {
+			t.Errorf("agentNouns(%q) = %v, missing irregular noun %q", word, got, noun)
+		}
+	}
+	for method, name := range knownNames {
+		if got := acceptedNames(method); !slices.Contains(got, name) {
+			t.Errorf("acceptedNames(%q) = %v, missing known name %q", method, got, name)
+		}
 	}
 }
 
@@ -117,13 +172,41 @@ func TestIsAcceptedName(t *testing.T) {
 		{method: copyM, iface: copier, want: true},
 		{method: stopM, iface: stopper, want: true},
 		{method: visitM, iface: visitor, want: true},
-		{method: "String", iface: "Stringer", want: true},
+		{method: stringM, iface: "Stringer", want: true},
 		{method: "Marshal", iface: "Marshaler", want: true},
 		{method: readFrom, iface: readerFrom, want: true},
-		{method: "WriteTo", iface: "WriterTo", want: true},
+		{method: writeTo, iface: "WriterTo", want: true},
 		{method: "ReadAt", iface: "ReaderAt", want: true},
 		{method: read, iface: "FileRead", want: false},
-		{method: serveHTTP, iface: "Handler", want: false},
+		{method: serveHTTP, iface: "Handler", want: true},
+		{method: serveHTTP, iface: "Server", want: true},
+		{method: serveHTTP, iface: "HTTPServer", want: true},
+		{method: serveHTTP, iface: "httpServer", want: true},
+		{method: serveHTTP, iface: "Endpoint", want: false},
+		{method: getUser, iface: userGetter, want: true},
+		{method: getUser, iface: "GetterUser", want: true},
+		{method: getUser, iface: getter, want: true},
+		{method: getUser, iface: "userGetter", want: true},
+		{method: getUser, iface: "AccountGetter", want: false},
+		{method: getUser, iface: "UserFetcher", want: false},
+		{method: getUserByID, iface: userByIDGetter, want: true},
+		{method: getUserByID, iface: getter, want: true},
+		{method: getUserByID, iface: userGetter, want: false},
+		{method: readByte, iface: byteReader, want: true},
+		{method: readByte, iface: "FileReader", want: false},
+		{method: "WriteString", iface: "StringWriter", want: true},
+		{method: marshalJSON, iface: "Marshaler", want: true},
+		{method: marshalJSON, iface: jsonMarshaler, want: true},
+		{method: marshalJSON, iface: "jsonMarshaler", want: true},
+		{method: marshalJSON, iface: "Encoder", want: false},
+		{method: roundTrip, iface: roundTripper, want: true},
+		{method: roundTrip, iface: "Transport", want: false},
+		{method: readFrom, iface: reader, want: false},
+		{method: formatM, iface: formatter, want: true},
+		{method: commitM, iface: committer, want: true},
+		{method: editM, iface: editor, want: true},
+		{method: stringM, iface: "Text", want: false},
+		{method: read, iface: "FileReader", want: false},
 		{method: closeM, iface: "closeable", want: false},
 		{method: readFrom, iface: "FromReader", want: false},
 	}
@@ -152,7 +235,22 @@ func TestSuggest(t *testing.T) {
 		{method: "Update", exported: true, want: "Updater"},
 		{method: "Date", exported: true, want: "Dater"},
 		{method: readFrom, exported: true, want: readerFrom},
-		{method: serveHTTP, exported: true, want: "ServerHTTP"},
+		{method: serveHTTP, exported: true, want: "Handler"},
+		{method: serveHTTP, exported: false, want: "handler"},
+		{method: roundTrip, exported: true, want: roundTripper},
+		{method: getUser, exported: true, want: userGetter},
+		{method: getUser, exported: false, want: "userGetter"},
+		{method: getUserByID, exported: true, want: userByIDGetter},
+		{method: readByte, exported: true, want: byteReader},
+		{method: "WriteString", exported: true, want: "StringWriter"},
+		{method: marshalJSON, exported: true, want: jsonMarshaler},
+		{method: marshalJSON, exported: false, want: "jsonMarshaler"},
+		{method: writeTo, exported: true, want: "WriterTo"},
+		{method: visitM, exported: true, want: visitor},
+		{method: formatM, exported: true, want: formatter},
+		{method: commitM, exported: true, want: committer},
+		{method: editM, exported: true, want: editor},
+		{method: stringM, exported: true, want: "Stringer"},
 		{method: closeM, exported: false, want: "closer"},
 		{method: readLower, exported: true, want: reader},
 		{method: readLower, exported: false, want: "reader"},
@@ -171,8 +269,9 @@ func TestSuggest(t *testing.T) {
 func TestSuggestionIsAccepted(t *testing.T) {
 	verbs := []string{
 		read, closeM, copyM, stopM, visitM, validateM, "Open", "Create", "Update",
-		"Format", "Commit", "Submit", "Begin", "Control", "Reset", "Audit",
+		formatM, commitM, "Submit", "Begin", "Control", "Reset", "Audit",
 		"Flush", "Execute", "Handle", "Notify", "Run", "Get",
+		getUser, getUserByID, readByte, marshalJSON, serveHTTP, roundTrip, readFrom, writeTo, editM,
 	}
 	for _, verb := range verbs {
 		for _, exported := range []bool{true, false} {

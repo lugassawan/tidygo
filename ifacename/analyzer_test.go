@@ -21,7 +21,7 @@ func TestNew(t *testing.T) {
 	}{
 		{
 			name: "allowed-names exempts only the listed names",
-			cfg:  ifacename.Config{AllowedNames: []string{"Handler"}},
+			cfg:  ifacename.Config{AllowedNames: []string{"Sink"}},
 			pkg:  "allowed",
 		},
 	}

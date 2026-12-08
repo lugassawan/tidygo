@@ -23,7 +23,7 @@ const (
 	enabledKey       = "enabled"
 	funcNameKey      = "funcname"
 	ifaceNameKey     = "ifacename"
-	handlerIface     = "Handler"
+	allowedIface     = "Sink"
 	maxBoolOpsKey    = "maxboolops"
 	maxCasesKey      = "maxcases"
 	maxCaseLinesKey  = "maxcaselines"
@@ -83,12 +83,12 @@ func TestDecodeConfig(t *testing.T) {
 
 func TestDecodeConfigIfaceName(t *testing.T) {
 	t.Run("allowed-names reaches the ifacename config", func(t *testing.T) {
-		conf := map[string]any{ifaceNameKey: map[string]any{"allowed-names": []any{handlerIface, "Reader"}}}
+		conf := map[string]any{ifaceNameKey: map[string]any{"allowed-names": []any{allowedIface, "Reader"}}}
 		got, err := decodeConfig(conf)
 		if err != nil {
 			t.Fatalf("decodeConfig() error = %v", err)
 		}
-		want := ifacename.Config{AllowedNames: []string{handlerIface, "Reader"}}
+		want := ifacename.Config{AllowedNames: []string{allowedIface, "Reader"}}
 		if !slices.Equal(got.ifacename.AllowedNames, want.AllowedNames) {
 			t.Errorf("decodeConfig() ifacename = %+v, want %+v", got.ifacename, want)
 		}
@@ -98,7 +98,7 @@ func TestDecodeConfigIfaceName(t *testing.T) {
 	})
 
 	t.Run("unknown ifacename key is rejected", func(t *testing.T) {
-		conf := map[string]any{ifaceNameKey: map[string]any{"allowed-name": []any{handlerIface}}}
+		conf := map[string]any{ifaceNameKey: map[string]any{"allowed-name": []any{allowedIface}}}
 		_, err := decodeConfig(conf)
 		if err == nil {
 			t.Fatal("decodeConfig() error = nil, want unknown-field error")
@@ -357,7 +357,7 @@ func TestNewPluginWiresMaxCaseLinesConfigIntoAnalyzer(t *testing.T) {
 }
 
 func TestNewPluginWiresIfaceNameConfigIntoAnalyzer(t *testing.T) {
-	p, err := newPlugin(map[string]any{ifaceNameKey: map[string]any{"allowed-names": []any{handlerIface}}})
+	p, err := newPlugin(map[string]any{ifaceNameKey: map[string]any{"allowed-names": []any{allowedIface}}})
 	if err != nil {
 		t.Fatalf("newPlugin() error = %v", err)
 	}

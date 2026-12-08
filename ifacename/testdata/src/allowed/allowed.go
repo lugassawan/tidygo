@@ -1,7 +1,7 @@
 package allowed
 
-// Handler is allowlisted, so it is silent even though it does not match ServeHTTP.
-type Handler interface{ ServeHTTP() }
+// Sink is allowlisted, so it is silent even though it does not match Write.
+type Sink interface{ Write() }
 
 // Names that are not allowlisted are still checked.
-type Server interface{ ServeHTTP() } // want `single-method interface Server should be named after its method ServeHTTP \(e\.g\. ServerHTTP\)`
+type Drain interface{ Write() } // want `single-method interface Drain should be named after its method Write \(e\.g\. Writer\)`
