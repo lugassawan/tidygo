@@ -146,7 +146,16 @@ func startsWord(r []rune, i int) bool {
 		return true
 	}
 	// The last capital of an acronym starts the next word.
-	return unicode.IsUpper(prev) && i+1 < len(r) && unicode.IsLower(r[i+1]) && !endsPlural(r, i)
+	if !unicode.IsUpper(prev) || i+1 >= len(r) || !unicode.IsLower(r[i+1]) {
+		return false
+	}
+	return !endsPlural(r, i) && !inIPVersion(r, i)
+}
+
+// inIPVersion reports whether r[i] is the P of IPv4 or IPv6, which stay whole.
+func inIPVersion(r []rune, i int) bool {
+	rest := string(r[i-1:])
+	return strings.HasPrefix(rest, "IPv4") || strings.HasPrefix(rest, "IPv6")
 }
 
 // endsPlural reports whether r[i] closes a plural acronym (IDs, URLs).

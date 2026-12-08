@@ -51,13 +51,13 @@ The other words are kept all together or dropped all together: `GetUserByID` acc
 
 A word followed by a preposition (`At`, `By`, `For`, `From`, `In`, `Into`, `Of`, `On`, `To`, `With`) is accepted in place only, so `ReadFrom` takes `ReaderFrom` and neither `FromReader` nor `Reader`. A preposition after the first word never takes the suffix itself (`Fromer`).
 
-A plural acronym is one word (`GetIDs` accepts `IDsGetter` and `idsGetter`).
+A plural acronym is one word (`GetIDs` accepts `IDsGetter` and `idsGetter`), and so are `IPv4` and `IPv6` (`ipv6AddressGetter`).
 
 ## Skipped methods
 
 An interface is not checked, whatever its name, when its method:
 
-- starts with the word `Is`, `Has`, `Can` or `Should` (`IsEvent`, `HasNext`). Only whole words count, so `Issue`, `Cancel` and `Hash` are checked.
+- starts with the word `Is`, `Has`, `Can` or `Should` (`IsEvent`, `HasNext`, `Is2FAEnabled`). Only whole words count (a digit ends one), so `Issue`, `Cancel` and `Hash` are checked.
 - is exactly `Error`, `ID`, `Len`, `Key`, `Size`, `Type` or `Kind`.
 - is listed in `ignored-methods`.
 

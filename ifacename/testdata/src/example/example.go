@@ -45,6 +45,8 @@ type Handler interface{ ServeHTTP() }
 // Methods that are not verbs are skipped whatever the interface is called.
 type EventMarker interface{ IsEvent() }
 
+type MFAStatus interface{ Is2FAEnabled() bool }
+
 type Fault interface{ Error() string }
 
 type Entity interface{ ID() string }

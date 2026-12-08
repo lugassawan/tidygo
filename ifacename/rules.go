@@ -1,5 +1,10 @@
 package ifacename
 
+import (
+	"strings"
+	"unicode"
+)
+
 // Only standard library and universal Go idioms belong in these tables; anything
 // project-specific goes through Config.
 
@@ -31,5 +36,13 @@ func isNonVerb(method string) bool {
 		return true
 	}
 	words := splitWords(method)
-	return len(words) > 0 && predicatePrefixes[words[0]]
+	return len(words) > 0 && predicatePrefixes[beforeDigit(words[0])]
+}
+
+// beforeDigit cuts word at its first digit, which also ends a predicate prefix (Is2FA).
+func beforeDigit(word string) string {
+	if i := strings.IndexFunc(word, unicode.IsDigit); i >= 0 {
+		return word[:i]
+	}
+	return word
 }

@@ -31,6 +31,7 @@ const (
 	getIDs      = "GetIDs"
 	writeString = "WriteString"
 	getWord     = "Get"
+	getIPv6     = "GetIPv6Address"
 
 	reader         = "Reader"
 	closer         = "Closer"
@@ -66,6 +67,8 @@ func TestSplitWords(t *testing.T) {
 		{name: "Base64Encode", want: []string{"Base64", "Encode"}},
 		{name: "ID", want: []string{"ID"}},
 		{name: getIDs, want: []string{getWord, "IDs"}},
+		{name: getIPv6, want: []string{getWord, "IPv6", "Address"}},
+		{name: "IPv4", want: []string{"IPv4"}},
 		{name: "ListURLs", want: []string{"List", "URLs"}},
 		{name: "IDsByUser", want: []string{"IDs", "By", "User"}},
 		{name: "X", want: []string{"X"}},
@@ -84,6 +87,8 @@ func TestSplitWords(t *testing.T) {
 func TestIsNonVerb(t *testing.T) {
 	skipped := []string{
 		"IsEvent", "HasNext", "CanRetry", "ShouldSkip", "Error", "ID", "Len", "Key", "Size", "Type", "Kind",
+		// A digit ends the prefix word too.
+		"Is2FAEnabled", "Has2FARecoveryCodes", "Is2faEnabled",
 	}
 	for _, method := range skipped {
 		if !isNonVerb(method) {
@@ -216,6 +221,8 @@ func TestIsAcceptedName(t *testing.T) {
 		{method: stringM, iface: "Text", want: false},
 		{method: read, iface: "FileReader", want: false},
 		{method: getIDs, iface: idsGetter, want: true},
+		{method: getIPv6, iface: "IPv6AddressGetter", want: true},
+		{method: getIPv6, iface: "ipv6AddressGetter", want: true},
 		// A preposition never supplies the agent noun.
 		{method: readFrom, iface: "Fromer", want: false},
 		{method: "FindByID", iface: "Byer", want: false},
@@ -267,6 +274,8 @@ func TestSuggest(t *testing.T) {
 		{method: editM, exported: true, want: editor},
 		{method: stringM, exported: true, want: stringer},
 		{method: getIDs, exported: false, want: idsGetter},
+		{method: getIPv6, exported: true, want: "IPv6AddressGetter"},
+		{method: getIPv6, exported: false, want: "ipv6AddressGetter"},
 		{method: "ListURLs", exported: false, want: "urlsLister"},
 		{method: closeM, exported: false, want: "closer"},
 		{method: readLower, exported: true, want: reader},
