@@ -18,22 +18,24 @@ import (
 const analyzerName = "nolateexport"
 
 const (
-	dupFuncKey       = "dupfunc"
-	elseIfElseKey    = "elseifelse"
-	enabledKey       = "enabled"
-	funcNameKey      = "funcname"
-	hardcodedIPKey   = "hardcodedip"
-	ifaceNameKey     = "ifacename"
-	allowedIface     = "Sink"
-	ignoredMethod    = "Expr"
-	maxBoolOpsKey    = "maxboolops"
-	maxCasesKey      = "maxcases"
-	maxCaseLinesKey  = "maxcaselines"
-	maxKey           = "max"
-	minStatementsKey = "min-statements"
-	misspelledMaxKey = "maximum"
-	noAnonNestedKey  = "noanonnested"
-	noLocalStructKey = "nolocalstruct"
+	dupFuncKey           = "dupfunc"
+	elseIfElseKey        = "elseifelse"
+	enabledKey           = "enabled"
+	execPathKey          = "execpath"
+	funcNameKey          = "funcname"
+	hardcodedIPKey       = "hardcodedip"
+	ifaceNameKey         = "ifacename"
+	allowedIface         = "Sink"
+	ignoredMethod        = "Expr"
+	maxBoolOpsKey        = "maxboolops"
+	maxCasesKey          = "maxcases"
+	maxCaseLinesKey      = "maxcaselines"
+	maxKey               = "max"
+	minStatementsKey     = "min-statements"
+	misspelledMaxKey     = "maximum"
+	misspelledEnabledKey = "enable"
+	noAnonNestedKey      = "noanonnested"
+	noLocalStructKey     = "nolocalstruct"
 
 	methodColocationKey = "methodcolocation"
 	allowFileSuffixKey  = "allow-file-suffix"
@@ -178,8 +180,8 @@ func TestDecodeConfigHardcodedIP(t *testing.T) {
 	if !cfg.hardcodedip {
 		t.Error("hardcodedip should be enabled")
 	}
-	_, err = decodeConfig(map[string]any{hardcodedIPKey: map[string]any{"enable": true}})
-	if err == nil || !strings.Contains(err.Error(), "enable") {
+	_, err = decodeConfig(map[string]any{hardcodedIPKey: map[string]any{misspelledEnabledKey: true}})
+	if err == nil || !strings.Contains(err.Error(), misspelledEnabledKey) {
 		t.Errorf("decodeConfig() error = %v, want unknown nested key", err)
 	}
 }
@@ -231,11 +233,11 @@ func TestDecodeConfigElseIfElse(t *testing.T) {
 	})
 
 	t.Run("unknown key is rejected", func(t *testing.T) {
-		_, err := decodeConfig(map[string]any{elseIfElseKey: map[string]any{"enable": true}})
+		_, err := decodeConfig(map[string]any{elseIfElseKey: map[string]any{misspelledEnabledKey: true}})
 		if err == nil {
 			t.Fatal("decodeConfig() error = nil, want unknown-field error")
 		}
-		if !strings.Contains(err.Error(), "enable") {
+		if !strings.Contains(err.Error(), misspelledEnabledKey) {
 			t.Errorf("error %q does not name the unknown field", err)
 		}
 	})
@@ -262,6 +264,58 @@ func TestBuildAnalyzersElseIfElseIsOptIn(t *testing.T) {
 			t.Fatal("BuildAnalyzers() has no elseifelse analyzer")
 		}
 		testdata, err := filepath.Abs(filepath.Join(elseIfElseKey, "testdata"))
+		if err != nil {
+			t.Fatalf("resolving testdata: %v", err)
+		}
+		analysistest.Run(t, testdata, got, "example")
+	})
+}
+
+func TestDecodeConfigExecPath(t *testing.T) {
+	t.Run("enabled turns the analyzer on", func(t *testing.T) {
+		got, err := decodeConfig(map[string]any{execPathKey: map[string]any{enabledKey: true}})
+		if err != nil {
+			t.Fatalf("decodeConfig() error = %v", err)
+		}
+		if !got.execpath {
+			t.Errorf("decodeConfig() = %+v, want execpath=true", got)
+		}
+	})
+
+	t.Run("unknown key is rejected", func(t *testing.T) {
+		_, err := decodeConfig(map[string]any{execPathKey: map[string]any{misspelledEnabledKey: true}})
+		if err == nil {
+			t.Fatal("decodeConfig() error = nil, want unknown-field error")
+		}
+		if !strings.Contains(err.Error(), misspelledEnabledKey) {
+			t.Errorf("error %q does not name the unknown field", err)
+		}
+	})
+}
+
+func TestBuildAnalyzersExecPathIsOptIn(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		conf any
+	}{
+		{"nil", nil},
+		{"omitted", map[string]any{}},
+		{"empty", map[string]any{execPathKey: map[string]any{}}},
+		{"false", map[string]any{execPathKey: map[string]any{enabledKey: false}}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if buildAnalyzer(t, tc.conf, execPathKey) != nil {
+				t.Error("execpath registered without being enabled")
+			}
+		})
+	}
+
+	t.Run("present and working when enabled", func(t *testing.T) {
+		got := buildAnalyzer(t, map[string]any{execPathKey: map[string]any{enabledKey: true}}, execPathKey)
+		if got == nil {
+			t.Fatal("BuildAnalyzers() has no execpath analyzer")
+		}
+		testdata, err := filepath.Abs(filepath.Join(execPathKey, "testdata"))
 		if err != nil {
 			t.Fatalf("resolving testdata: %v", err)
 		}

@@ -18,6 +18,7 @@ import (
 	"github.com/lugassawan/tidygo/elseifelse"
 	"github.com/lugassawan/tidygo/emptycomment"
 	"github.com/lugassawan/tidygo/emptyfunc"
+	"github.com/lugassawan/tidygo/execpath"
 	"github.com/lugassawan/tidygo/funcname"
 	"github.com/lugassawan/tidygo/hardcodedip"
 	"github.com/lugassawan/tidygo/ifacename"
@@ -47,6 +48,7 @@ func init() {
 type settings struct {
 	DupFunc          dupFuncSettings          `json:"dupfunc"`
 	ElseIfElse       elseIfElseSettings       `json:"elseifelse"`
+	ExecPath         execPathSettings         `json:"execpath"`
 	FuncName         funcNameSettings         `json:"funcname"`
 	HardcodedIP      hardcodedIPSettings      `json:"hardcodedip"`
 	IfaceName        ifaceNameSettings        `json:"ifacename"`
@@ -70,6 +72,10 @@ type dupFuncSettings struct {
 
 // elseIfElseSettings switches the opt-in elseifelse analyzer on; it is off by default.
 type elseIfElseSettings struct {
+	Enabled bool `json:"enabled"`
+}
+
+type execPathSettings struct {
 	Enabled bool `json:"enabled"`
 }
 
@@ -103,6 +109,7 @@ type noLocalStructSettings struct {
 type config struct {
 	dupfunc          dupfunc.Config
 	elseifelse       bool
+	execpath         bool
 	hardcodedip      bool
 	funcname         funcname.Config
 	ifacename        ifacename.Config
@@ -118,6 +125,7 @@ type config struct {
 type plugin struct {
 	dupfunc          *analysis.Analyzer
 	elseifelse       bool
+	execpath         bool
 	hardcodedip      bool
 	funcname         *analysis.Analyzer
 	ifacename        *analysis.Analyzer
@@ -164,6 +172,9 @@ func (p *plugin) BuildAnalyzers() ([]*analysis.Analyzer, error) {
 	if p.elseifelse {
 		analyzers = append(analyzers, elseifelse.Analyzer)
 	}
+	if p.execpath {
+		analyzers = append(analyzers, execpath.Analyzer)
+	}
 	if p.hardcodedip {
 		analyzers = append(analyzers, hardcodedip.Analyzer)
 	}
@@ -186,6 +197,7 @@ func newPlugin(conf any) (register.LinterPlugin, error) {
 	return &plugin{
 		dupfunc:          dupfunc.New(cfg.dupfunc),
 		elseifelse:       cfg.elseifelse,
+		execpath:         cfg.execpath,
 		hardcodedip:      cfg.hardcodedip,
 		funcname:         funcname.New(cfg.funcname),
 		ifacename:        ifacename.New(cfg.ifacename),
@@ -240,6 +252,7 @@ func decodeConfig(conf any) (config, error) {
 	return config{
 		dupfunc:     dupfunc.Config{MinStmts: s.DupFunc.MinStatements},
 		elseifelse:  s.ElseIfElse.Enabled,
+		execpath:    s.ExecPath.Enabled,
 		hardcodedip: s.HardcodedIP.Enabled,
 		funcname:    funcname.Config{IncludeVars: s.FuncName.IncludeVars},
 		ifacename: ifacename.Config{
