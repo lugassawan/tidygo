@@ -1,4 +1,5 @@
 // Package collapsibleif reports nested if statements that can be combined.
+// See docs/analyzers/collapsibleif.md.
 package collapsibleif
 
 import (
@@ -45,7 +46,7 @@ func run(pass *analysis.Pass) (any, error) {
 			renderErr = fmt.Errorf("format merged if condition: %w", err)
 			return
 		}
-		pass.Reportf(inner.If, "nested if can be merged with outer if; use %q", "if "+condition)
+		pass.Reportf(inner.If, "nested if can be merged with outer if; use if %s", condition)
 	})
 	if renderErr != nil {
 		return nil, renderErr
