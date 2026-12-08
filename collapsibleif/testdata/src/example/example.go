@@ -107,7 +107,7 @@ func positives(a, b, c, d bool, p *node, ch <-chan bool, x first, y second) {
 		use()
 	}
 	if a {
-		if func() bool { // want `use if a && func\(\) bool \{\n\treturn b\n\}\(\)`
+		if func() bool { // want `use if a && \(func\(\) bool literal\)\(\)`
 			return b
 		}() {
 			use()

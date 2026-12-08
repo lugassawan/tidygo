@@ -3,11 +3,9 @@
 package collapsibleif
 
 import (
-	"bytes"
-	"fmt"
 	"go/ast"
-	"go/format"
 	"go/token"
+	"go/types"
 
 	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/analysis/passes/inspect"
@@ -28,10 +26,9 @@ func run(pass *analysis.Pass) (any, error) {
 		return nil, nil //nolint:nilnil // analysis framework guarantees type
 	}
 
-	var renderErr error
 	insp.Preorder([]ast.Node{(*ast.IfStmt)(nil)}, func(n ast.Node) {
 		outer, ok := n.(*ast.IfStmt)
-		if !ok || renderErr != nil {
+		if !ok {
 			return
 		}
 		if outer.Init != nil || outer.Else != nil || len(outer.Body.List) != 1 {
@@ -41,38 +38,19 @@ func run(pass *analysis.Pass) (any, error) {
 		if !ok || inner.Init != nil || inner.Else != nil {
 			return
 		}
-		condition, err := mergedCondition(pass.Fset, outer.Cond, inner.Cond)
-		if err != nil {
-			renderErr = fmt.Errorf("format merged if condition: %w", err)
-			return
-		}
+		condition := mergedCondition(outer.Cond, inner.Cond)
 		pass.Reportf(inner.If, "nested if can be merged with outer if; use if %s", condition)
 	})
-	if renderErr != nil {
-		return nil, renderErr
-	}
 	return nil, nil //nolint:nilnil // analysis.Analyzer.Run convention
 }
 
-func mergedCondition(fset *token.FileSet, outer, inner ast.Expr) (string, error) {
-	formatOperand := func(expr ast.Expr) (string, error) {
-		var buf bytes.Buffer
-		if err := format.Node(&buf, fset, expr); err != nil {
-			return "", err
-		}
-		text := buf.String()
+func mergedCondition(outer, inner ast.Expr) string {
+	formatOperand := func(expr ast.Expr) string {
+		text := types.ExprString(expr)
 		if binary, ok := expr.(*ast.BinaryExpr); ok && binary.Op == token.LOR {
 			text = "(" + text + ")"
 		}
-		return text, nil
+		return text
 	}
-	left, err := formatOperand(outer)
-	if err != nil {
-		return "", err
-	}
-	right, err := formatOperand(inner)
-	if err != nil {
-		return "", err
-	}
-	return left + " && " + right, nil
+	return formatOperand(outer) + " && " + formatOperand(inner)
 }
