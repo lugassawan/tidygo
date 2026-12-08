@@ -31,6 +31,7 @@ These run in golangci-lint v2 without any config: `errcheck`, `govet`, `ineffass
 | Variables should not be self-assigned | `govet` (assign), `staticcheck` SA4018 |
 | Use "bytes.Equal" instead of "bytes.Compare" | `staticcheck` S1004 |
 | Boolean literals should not be redundant | `staticcheck` S1002 (also revive `bool-literal-in-expr`, opt-in) |
+| Boolean expressions should be returned directly (S1126) | `staticcheck` S1008 (form without else only, partial) |
 | Related "if/else if" statements should not have the same condition | `staticcheck` SA4014 (also revive `identical-ifelseif-conditions`, opt-in) |
 | Package imports should be consistent and avoid redundancy | `staticcheck` ST1019 (also revive `duplicated-imports`, opt-in) |
 | Nested blocks of code should not be left empty | `staticcheck` SA9003 (also revive `empty-block`, opt-in) |
@@ -49,7 +50,7 @@ golangci-lint v2 runs these through `formatters`, not `linters`.
 
 Enable each one under `linters.enable`. Some of them need more than that, and report nothing until configured:
 
-- gocritic: `paramTypeCombine`, `boolExprSimplify` and `octalLiteral` are off by default, so add them to its `enabled-checks`.
+- gocritic: `paramTypeCombine`, `boolExprSimplify`, `octalLiteral` and `commentedOutCode` are off by default, so add them to its `enabled-checks`.
 - revive: with no `rules` configured it runs its own default rule set, which includes `blank-imports`, `unused-parameter` and `var-naming`. The other revive rules below are not in it, so list every one you want under `linters.settings.revive.rules`. Setting `rules` replaces the defaults, so list the default rules you still want too. `file-length-limit` needs a non-zero `max`, because its default of 0 disables it, and `file-header` needs its header text as an argument.
 - grouper: set `linters.settings.grouper.import-require-single-import: true`. It defaults to false.
 - goheader: set `linters.settings.goheader.template` or `template-path`.
@@ -60,6 +61,7 @@ Enable each one under `linters.enable`. Some of them need more than that, and re
 | Context parameters should be reused instead of creating new background contexts | `contextcheck` |
 | HTTP response bodies should be closed | `bodyclose` |
 | Consecutive function parameters with the same type should be grouped | `gocritic` paramTypeCombine |
+| Commented-out code should be removed (S125) | `gocritic` commentedOutCode (function bodies only, partial) |
 | Blank imports should be documented | revive `blank-imports` (revive default rule) |
 | Import statements should be factored into a single block | `grouper` (`import-require-single-import`) |
 | Cognitive Complexity of functions should not be too high | `gocognit`, revive `cognitive-complexity` |
@@ -77,7 +79,7 @@ Enable each one under `linters.enable`. Some of them need more than that, and re
 | Track lack of copyright and license headers | `goheader`, revive `file-header` |
 | Local variable and function parameter names should comply with a naming convention | revive `var-naming` (partial, revive default rule) |
 
-`gocritic` dupBranchBody is on by default once you enable `gocritic`. paramTypeCombine, boolExprSimplify and octalLiteral are not.
+`gocritic` dupBranchBody is on by default once you enable `gocritic`. paramTypeCombine, boolExprSimplify, octalLiteral and commentedOutCode are not.
 
 ## Security (`gosec`, opt-in)
 
@@ -129,6 +131,7 @@ linters:
     gocritic:
       enabled-checks:
         - paramTypeCombine
+        - commentedOutCode
     revive:
       # Setting rules replaces revive's default rule set, so list every rule you want.
       rules:
