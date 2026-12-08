@@ -57,7 +57,7 @@ func checkCall(pass *analysis.Pass, call *ast.CallExpr) {
 	if !ok || name == "" || strings.ContainsAny(name, `/\`) {
 		return
 	}
-	pass.Reportf(arg.Pos(), "%s.%s runs %q found via PATH; use an absolute path or one from configuration",
+	pass.Reportf(arg.Pos(), "%s.%s searches PATH for %q; use an absolute path or one from configuration",
 		fn.Pkg().Name(), fn.Name(), name)
 }
 

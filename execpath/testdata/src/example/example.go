@@ -15,14 +15,14 @@ type tool string
 const build tool = "make"
 
 func reported(ctx context.Context) {
-	exec.Command("git", "status")   // want `exec\.Command runs "git" found via PATH`
-	exec.CommandContext(ctx, "git") // want `exec\.CommandContext runs "git" found via PATH`
-	exec.LookPath("git")            // want `exec\.LookPath runs "git" found via PATH`
-	exec.Command(git)               // want `exec\.Command runs "git" found via PATH`
-	exec.Command(string(build))     // want `exec\.Command runs "make" found via PATH`
-	exec.Command("go" + "fmt")      // want `exec\.Command runs "gofmt" found via PATH`
-	exec.Command(("git"))           // want `exec\.Command runs "git" found via PATH`
-	osexec.Command("git")           // want `exec\.Command runs "git" found via PATH`
+	exec.Command("git", "status")   // want `exec\.Command searches PATH for "git"`
+	exec.CommandContext(ctx, "git") // want `exec\.CommandContext searches PATH for "git"`
+	exec.LookPath("git")            // want `exec\.LookPath searches PATH for "git"`
+	exec.Command(git)               // want `exec\.Command searches PATH for "git"`
+	exec.Command(string(build))     // want `exec\.Command searches PATH for "make"`
+	exec.Command("go" + "fmt")      // want `exec\.Command searches PATH for "gofmt"`
+	exec.Command(("git"))           // want `exec\.Command searches PATH for "git"`
+	osexec.Command("git")           // want `exec\.Command searches PATH for "git"`
 }
 
 func ignored(ctx context.Context, name string) {
