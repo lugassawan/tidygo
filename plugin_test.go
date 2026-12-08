@@ -236,6 +236,7 @@ func TestBuildAnalyzersRegistersAnalyzers(t *testing.T) {
 		"aeadcipher",
 		"atomiccreate",
 		"busywait",
+		"collapsibleif",
 		"confusingop",
 		"constcond",
 		"deferredcancel",
