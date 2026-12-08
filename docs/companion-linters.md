@@ -13,6 +13,7 @@ Checked against golangci-lint v2.15.0, the version in the README's `.custom-gcl.
 | Functions should not have too many parameters | [`maxparams`](analyzers/maxparams.md) | revive `argument-limit` |
 | Function names should comply with a naming convention | [`funcname`](analyzers/funcname.md) | revive `var-naming` (exempts `Test*`, `Example*`, `Benchmark*` and `Fuzz*` in `_test.go` files only) |
 | Functions should not have identical implementations | [`dupfunc`](analyzers/dupfunc.md) | `dupl` (token threshold) |
+| Mergeable if statements should be combined (S1066) | [`collapsibleif`](analyzers/collapsibleif.md) | |
 
 ## Standard default set
 

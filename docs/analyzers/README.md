@@ -13,6 +13,7 @@ One page per analyzer, grouped by what it checks. Each page has a description an
 - [nolocalstruct](nolocalstruct.md)
 - [noanonnested](noanonnested.md)
 - [nonestedswitch](nonestedswitch.md)
+- [collapsibleif](collapsibleif.md)
 - [ifinitonly](ifinitonly.md)
 - [elseifelse](elseifelse.md)
 - [redundantparen](redundantparen.md)

@@ -21,6 +21,7 @@ Each name links to the analyzer's page, grouped in the [index](docs/analyzers/RE
 | [`aeadcipher`](docs/analyzers/aeadcipher.md) | Reports unauthenticated cipher modes for encryption (CBC, CTR) |
 | [`atomiccreate`](docs/analyzers/atomiccreate.md) | Reports file creation guarded by an `os.Stat` not-exist check instead of `O_CREATE\|O_EXCL` |
 | [`busywait`](docs/analyzers/busywait.md) | Forbids empty or sleep-only `for` loops that spin on a plain variable |
+| [`collapsibleif`](docs/analyzers/collapsibleif.md) | Reports nested `if` statements whose conditions can be combined |
 | [`confusingop`](docs/analyzers/confusingop.md) | Reports `=+`, `=-`, `=!` and `=^` assignments that look like typos |
 | [`constcond`](docs/analyzers/constcond.md) | Forbids `if` and `for` conditions that are the literal `true` or `false` |
 | [`deferredcancel`](docs/analyzers/deferredcancel.md) | Requires the `context` cancel func to be deferred immediately |

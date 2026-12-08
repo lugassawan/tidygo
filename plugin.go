@@ -10,6 +10,7 @@ import (
 	"github.com/lugassawan/tidygo/aeadcipher"
 	"github.com/lugassawan/tidygo/atomiccreate"
 	"github.com/lugassawan/tidygo/busywait"
+	"github.com/lugassawan/tidygo/collapsibleif"
 	"github.com/lugassawan/tidygo/confusingop"
 	"github.com/lugassawan/tidygo/constcond"
 	"github.com/lugassawan/tidygo/deferredcancel"
@@ -126,6 +127,7 @@ func (p *plugin) BuildAnalyzers() ([]*analysis.Analyzer, error) {
 		aeadcipher.Analyzer,
 		atomiccreate.Analyzer,
 		busywait.Analyzer,
+		collapsibleif.Analyzer,
 		confusingop.Analyzer,
 		constcond.Analyzer,
 		deferredcancel.Analyzer,
