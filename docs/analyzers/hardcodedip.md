@@ -15,7 +15,9 @@ dbAddr := os.Getenv("DB_ADDR")
 
 Files ending in `_test.go` are skipped. The analyzer exempts loopback (`127.0.0.0/8`, `::1`), unspecified (`0.0.0.0`, `::`), broadcast (`255.255.255.255`), and documentation addresses (`192.0.2.0/24`, `198.51.100.0/24`, `203.0.113.0/24`, `2001:db8::/32`). IPv4-mapped IPv6 addresses inherit the IPv4 exemptions.
 
-Each string literal is checked individually, without resolving concatenations or constants. Addresses inside URLs, CIDRs, surrounding text, or IPv6 zone identifiers are not extracted. When an address has a port suffix, the host is checked without validating the port; service names and empty or out-of-range ports are included. Bare IPv6 addresses are parsed before host-port pairs.
+Each string literal is checked individually, without resolving concatenations or constants. Addresses inside URLs, CIDRs, surrounding text, or IPv6 zone identifiers are not extracted. When an address has a port suffix, the host is checked without validating the port; service names and empty or out-of-range ports are included, but suffixes containing whitespace or `/`, `?`, or `#` are ignored. Bare IPv6 addresses are parsed before host-port pairs.
+
+Some object identifier (OID) strings, such as `2.5.4.3`, are also valid IPv4 addresses and can be reported even when they do not represent network addresses.
 
 ## Options
 

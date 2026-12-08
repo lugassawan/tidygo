@@ -614,7 +614,6 @@ func TestNewPluginWiresMethodColocationConfigIntoAnalyzer(t *testing.T) {
 	analysistest.Run(t, testdata, got, "suffix")
 }
 
-// buildAnalyzer builds the plugin from conf and returns the analyzer called name, or nil if it is not registered.
 func assertIndependentOptIns(t *testing.T, hardcoded, elseif bool) {
 	t.Helper()
 	conf := map[string]any{
@@ -651,6 +650,7 @@ func assertIndependentOptIns(t *testing.T, hardcoded, elseif bool) {
 	}
 }
 
+// buildAnalyzer builds the plugin from conf and returns the analyzer called name, or nil if it is not registered.
 func buildAnalyzer(t *testing.T, conf any, name string) *analysis.Analyzer {
 	t.Helper()
 	p, err := newPlugin(conf)

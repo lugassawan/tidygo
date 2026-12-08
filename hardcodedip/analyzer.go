@@ -8,6 +8,7 @@ import (
 	"net/netip"
 	"strconv"
 	"strings"
+	"unicode"
 
 	"golang.org/x/tools/go/analysis"
 )
@@ -72,8 +73,8 @@ func parseIPLiteral(value string) net.IP {
 	if ip := net.ParseIP(value); ip != nil {
 		return ip
 	}
-	host, _, err := net.SplitHostPort(value)
-	if err != nil {
+	host, port, err := net.SplitHostPort(value)
+	if err != nil || strings.ContainsAny(port, "/?#") || strings.IndexFunc(port, unicode.IsSpace) >= 0 {
 		return nil
 	}
 	return net.ParseIP(host)
