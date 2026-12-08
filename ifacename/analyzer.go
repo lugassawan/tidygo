@@ -1,7 +1,7 @@
 // Package ifacename defines an analyzer that requires a single-method interface
 // to be named after its method's agent noun (Read → Reader, GetUser → UserGetter).
-// Methods that are not verbs are skipped, and Config.AllowedNames exempts names
-// that cannot be derived mechanically.
+// Methods that are not verbs are skipped, and Config exempts what cannot be
+// derived mechanically.
 // See docs/analyzers/ifacename.md.
 package ifacename
 
@@ -17,6 +17,13 @@ import (
 type Config struct {
 	// AllowedNames lists interface names that are exempt from the check.
 	AllowedNames []string
+	// IgnoredMethods lists method names whose interfaces are skipped.
+	IgnoredMethods []string
+}
+
+type exemptions struct {
+	names   map[string]bool
+	methods map[string]bool
 }
 
 // Analyzer reports single-method interfaces that are not named after their
@@ -25,21 +32,26 @@ var Analyzer = New(Config{})
 
 // New builds an ifacename analyzer with the given configuration.
 func New(cfg Config) *analysis.Analyzer {
-	allowed := make(map[string]bool, len(cfg.AllowedNames))
-	for _, name := range cfg.AllowedNames {
-		allowed[name] = true
-	}
+	ex := exemptions{names: toSet(cfg.AllowedNames), methods: toSet(cfg.IgnoredMethods)}
 	return &analysis.Analyzer{
 		Name:     "ifacename",
 		Doc:      "requires single-method interfaces to be named after the agent noun of their verb method",
 		Requires: []*analysis.Analyzer{inspect.Analyzer},
 		Run: func(pass *analysis.Pass) (any, error) {
-			return run(pass, allowed)
+			return run(pass, ex)
 		},
 	}
 }
 
-func run(pass *analysis.Pass, allowed map[string]bool) (any, error) {
+func toSet(items []string) map[string]bool {
+	set := make(map[string]bool, len(items))
+	for _, item := range items {
+		set[item] = true
+	}
+	return set
+}
+
+func run(pass *analysis.Pass, ex exemptions) (any, error) {
 	insp, ok := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)
 	if !ok {
 		return nil, nil //nolint:nilnil // analysis framework guarantees type
@@ -54,13 +66,13 @@ func run(pass *analysis.Pass, allowed map[string]bool) (any, error) {
 		if !ok {
 			return
 		}
-		checkSpec(pass, allowed, ts)
+		checkSpec(pass, ex, ts)
 	})
 
 	return nil, nil //nolint:nilnil // analysis.Analyzer.Run conventionally returns (nil, nil)
 }
 
-func checkSpec(pass *analysis.Pass, allowed map[string]bool, ts *ast.TypeSpec) {
+func checkSpec(pass *analysis.Pass, ex exemptions, ts *ast.TypeSpec) {
 	iface, ok := ts.Type.(*ast.InterfaceType)
 	if !ok || ts.Name.Name == "_" {
 		return
@@ -70,7 +82,7 @@ func checkSpec(pass *analysis.Pass, allowed map[string]bool, ts *ast.TypeSpec) {
 		return // unexported sole method: a sealed or marker interface (isNode, apply)
 	}
 	name := ts.Name.Name
-	if allowed[name] || isNonVerb(method) || isAcceptedName(method, name) {
+	if ex.names[name] || ex.methods[method] || isNonVerb(method) || isAcceptedName(method, name) {
 		return
 	}
 	pass.Reportf(ts.Name.Pos(),

@@ -24,6 +24,7 @@ const (
 	funcNameKey      = "funcname"
 	ifaceNameKey     = "ifacename"
 	allowedIface     = "Sink"
+	ignoredMethod    = "Expr"
 	maxBoolOpsKey    = "maxboolops"
 	maxCasesKey      = "maxcases"
 	maxCaseLinesKey  = "maxcaselines"
@@ -94,6 +95,17 @@ func TestDecodeConfigIfaceName(t *testing.T) {
 		}
 		if got.nolateexport != (nolateexport.Config{}) {
 			t.Errorf("decodeConfig() nolateexport = %+v, want zero config", got.nolateexport)
+		}
+	})
+
+	t.Run("ignored-methods reaches the ifacename config", func(t *testing.T) {
+		conf := map[string]any{ifaceNameKey: map[string]any{"ignored-methods": []any{ignoredMethod}}}
+		got, err := decodeConfig(conf)
+		if err != nil {
+			t.Fatalf("decodeConfig() error = %v", err)
+		}
+		if want := []string{ignoredMethod}; !slices.Equal(got.ifacename.IgnoredMethods, want) {
+			t.Errorf("decodeConfig() ifacename = %+v, want IgnoredMethods=%v", got.ifacename, want)
 		}
 	})
 
@@ -357,7 +369,10 @@ func TestNewPluginWiresMaxCaseLinesConfigIntoAnalyzer(t *testing.T) {
 }
 
 func TestNewPluginWiresIfaceNameConfigIntoAnalyzer(t *testing.T) {
-	p, err := newPlugin(map[string]any{ifaceNameKey: map[string]any{"allowed-names": []any{allowedIface}}})
+	p, err := newPlugin(map[string]any{ifaceNameKey: map[string]any{
+		"allowed-names":   []any{allowedIface},
+		"ignored-methods": []any{ignoredMethod},
+	}})
 	if err != nil {
 		t.Fatalf("newPlugin() error = %v", err)
 	}
@@ -374,12 +389,12 @@ func TestNewPluginWiresIfaceNameConfigIntoAnalyzer(t *testing.T) {
 	if got == nil {
 		t.Fatal("BuildAnalyzers() has no ifacename analyzer")
 	}
-	// The allowed package only passes if allowed-names reached the analyzer.
+	// Each package only passes if its setting reached the analyzer.
 	testdata, err := filepath.Abs(filepath.Join("ifacename", "testdata"))
 	if err != nil {
 		t.Fatalf("resolving testdata: %v", err)
 	}
-	analysistest.Run(t, testdata, got, "allowed")
+	analysistest.Run(t, testdata, got, "allowed", "ignored")
 }
 
 func TestDecodeConfigNoLocalStruct(t *testing.T) {

@@ -24,6 +24,11 @@ func TestNew(t *testing.T) {
 			cfg:  ifacename.Config{AllowedNames: []string{"Sink"}},
 			pkg:  "allowed",
 		},
+		{
+			name: "ignored-methods exempts only the listed methods",
+			cfg:  ifacename.Config{IgnoredMethods: []string{"Expr"}},
+			pkg:  "ignored",
+		},
 	}
 	testdata := analysistest.TestData()
 	for _, c := range cases {
