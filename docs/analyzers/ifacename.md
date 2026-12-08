@@ -76,6 +76,7 @@ These are accepted in addition to the derived spellings.
 - **Noun-phrase getters** such as `UserID` or `CreatedAt` are treated as verbs. Use `ignored-methods`.
 - **Partial names** are reported: `UserGetter` for `GetUserByID`.
 - **The alone form is permissive**: `Reader` passes for `ReadByte`. Any word can supply it, so a name that describes a different action also passes, such as `Recorder` for `LoadRecord` or `Stringer` for `WriteString`.
+- **An acronym followed by `As` or `Is`** reads as a plural (`GetIDAsString` → `IDAs`). Only unexported names are affected: `IDAsStringGetter` passes, but `idAsStringGetter` is reported with the suggestion `idasStringGetter`.
 - **Type aliases** (`type X = interface{ Read() }`) are checked like any other declaration.
 
 ## Dependencies
