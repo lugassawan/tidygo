@@ -19,6 +19,7 @@ import (
 	"github.com/lugassawan/tidygo/emptycomment"
 	"github.com/lugassawan/tidygo/emptyfunc"
 	"github.com/lugassawan/tidygo/funcname"
+	"github.com/lugassawan/tidygo/hardcodedip"
 	"github.com/lugassawan/tidygo/ifacename"
 	"github.com/lugassawan/tidygo/ifinitonly"
 	"github.com/lugassawan/tidygo/jwtnone"
@@ -47,6 +48,7 @@ type settings struct {
 	DupFunc          dupFuncSettings          `json:"dupfunc"`
 	ElseIfElse       elseIfElseSettings       `json:"elseifelse"`
 	FuncName         funcNameSettings         `json:"funcname"`
+	HardcodedIP      hardcodedIPSettings      `json:"hardcodedip"`
 	IfaceName        ifaceNameSettings        `json:"ifacename"`
 	MaxBoolOps       maxSettings              `json:"maxboolops"`
 	MaxCaseLines     maxSettings              `json:"maxcaselines"`
@@ -68,6 +70,10 @@ type dupFuncSettings struct {
 
 // elseIfElseSettings switches the opt-in elseifelse analyzer on; it is off by default.
 type elseIfElseSettings struct {
+	Enabled bool `json:"enabled"`
+}
+
+type hardcodedIPSettings struct {
 	Enabled bool `json:"enabled"`
 }
 
@@ -97,6 +103,7 @@ type noLocalStructSettings struct {
 type config struct {
 	dupfunc          dupfunc.Config
 	elseifelse       bool
+	hardcodedip      bool
 	funcname         funcname.Config
 	ifacename        ifacename.Config
 	maxboolops       maxboolops.Config
@@ -111,6 +118,7 @@ type config struct {
 type plugin struct {
 	dupfunc          *analysis.Analyzer
 	elseifelse       bool
+	hardcodedip      bool
 	funcname         *analysis.Analyzer
 	ifacename        *analysis.Analyzer
 	maxboolops       *analysis.Analyzer
@@ -156,6 +164,9 @@ func (p *plugin) BuildAnalyzers() ([]*analysis.Analyzer, error) {
 	if p.elseifelse {
 		analyzers = append(analyzers, elseifelse.Analyzer)
 	}
+	if p.hardcodedip {
+		analyzers = append(analyzers, hardcodedip.Analyzer)
+	}
 	return analyzers, nil
 }
 
@@ -175,6 +186,7 @@ func newPlugin(conf any) (register.LinterPlugin, error) {
 	return &plugin{
 		dupfunc:          dupfunc.New(cfg.dupfunc),
 		elseifelse:       cfg.elseifelse,
+		hardcodedip:      cfg.hardcodedip,
 		funcname:         funcname.New(cfg.funcname),
 		ifacename:        ifacename.New(cfg.ifacename),
 		maxboolops:       maxboolops.New(cfg.maxboolops),
@@ -226,9 +238,10 @@ func decodeConfig(conf any) (config, error) {
 		return config{}, err
 	}
 	return config{
-		dupfunc:    dupfunc.Config{MinStmts: s.DupFunc.MinStatements},
-		elseifelse: s.ElseIfElse.Enabled,
-		funcname:   funcname.Config{IncludeVars: s.FuncName.IncludeVars},
+		dupfunc:     dupfunc.Config{MinStmts: s.DupFunc.MinStatements},
+		elseifelse:  s.ElseIfElse.Enabled,
+		hardcodedip: s.HardcodedIP.Enabled,
+		funcname:    funcname.Config{IncludeVars: s.FuncName.IncludeVars},
 		ifacename: ifacename.Config{
 			AllowedNames:   s.IfaceName.AllowedNames,
 			IgnoredMethods: s.IfaceName.IgnoredMethods,
