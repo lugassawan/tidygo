@@ -28,6 +28,9 @@ const (
 	stringM     = "String"
 	writeTo     = "WriteTo"
 	httpWord    = "HTTP"
+	getIDs      = "GetIDs"
+	writeString = "WriteString"
+	getWord     = "Get"
 
 	reader         = "Reader"
 	closer         = "Closer"
@@ -45,6 +48,8 @@ const (
 	byteReader     = "ByteReader"
 	jsonMarshaler  = "JSONMarshaler"
 	roundTripper   = "RoundTripper"
+	idsGetter      = "idsGetter"
+	stringer       = "Stringer"
 )
 
 func TestSplitWords(t *testing.T) {
@@ -56,10 +61,13 @@ func TestSplitWords(t *testing.T) {
 		{name: readFrom, want: []string{read, "From"}},
 		{name: serveHTTP, want: []string{"Serve", httpWord}},
 		{name: "HTTPServe", want: []string{httpWord, "Serve"}},
-		{name: "GetHTTPClient", want: []string{"Get", httpWord, "Client"}},
+		{name: "GetHTTPClient", want: []string{getWord, httpWord, "Client"}},
 		{name: marshalJSON, want: []string{"Marshal", "JSON"}},
 		{name: "Base64Encode", want: []string{"Base64", "Encode"}},
 		{name: "ID", want: []string{"ID"}},
+		{name: getIDs, want: []string{getWord, "IDs"}},
+		{name: "ListURLs", want: []string{"List", "URLs"}},
+		{name: "IDsByUser", want: []string{"IDs", "By", "User"}},
 		{name: "X", want: []string{"X"}},
 		{name: readLower, want: []string{readLower}},
 		{name: "", want: nil},
@@ -172,7 +180,7 @@ func TestIsAcceptedName(t *testing.T) {
 		{method: copyM, iface: copier, want: true},
 		{method: stopM, iface: stopper, want: true},
 		{method: visitM, iface: visitor, want: true},
-		{method: stringM, iface: "Stringer", want: true},
+		{method: stringM, iface: stringer, want: true},
 		{method: "Marshal", iface: "Marshaler", want: true},
 		{method: readFrom, iface: readerFrom, want: true},
 		{method: writeTo, iface: "WriterTo", want: true},
@@ -194,7 +202,7 @@ func TestIsAcceptedName(t *testing.T) {
 		{method: getUserByID, iface: userGetter, want: false},
 		{method: readByte, iface: byteReader, want: true},
 		{method: readByte, iface: "FileReader", want: false},
-		{method: "WriteString", iface: "StringWriter", want: true},
+		{method: writeString, iface: "StringWriter", want: true},
 		{method: marshalJSON, iface: "Marshaler", want: true},
 		{method: marshalJSON, iface: jsonMarshaler, want: true},
 		{method: marshalJSON, iface: "jsonMarshaler", want: true},
@@ -207,6 +215,13 @@ func TestIsAcceptedName(t *testing.T) {
 		{method: editM, iface: editor, want: true},
 		{method: stringM, iface: "Text", want: false},
 		{method: read, iface: "FileReader", want: false},
+		{method: getIDs, iface: idsGetter, want: true},
+		// A preposition never supplies the agent noun.
+		{method: readFrom, iface: "Fromer", want: false},
+		{method: "FindByID", iface: "Byer", want: false},
+		// Any other word may stand alone.
+		{method: writeString, iface: stringer, want: true},
+		{method: "OnClose", iface: closer, want: true},
 		{method: closeM, iface: "closeable", want: false},
 		{method: readFrom, iface: "FromReader", want: false},
 	}
@@ -242,7 +257,7 @@ func TestSuggest(t *testing.T) {
 		{method: getUser, exported: false, want: "userGetter"},
 		{method: getUserByID, exported: true, want: userByIDGetter},
 		{method: readByte, exported: true, want: byteReader},
-		{method: "WriteString", exported: true, want: "StringWriter"},
+		{method: writeString, exported: true, want: "StringWriter"},
 		{method: marshalJSON, exported: true, want: jsonMarshaler},
 		{method: marshalJSON, exported: false, want: "jsonMarshaler"},
 		{method: writeTo, exported: true, want: "WriterTo"},
@@ -250,7 +265,9 @@ func TestSuggest(t *testing.T) {
 		{method: formatM, exported: true, want: formatter},
 		{method: commitM, exported: true, want: committer},
 		{method: editM, exported: true, want: editor},
-		{method: stringM, exported: true, want: "Stringer"},
+		{method: stringM, exported: true, want: stringer},
+		{method: getIDs, exported: false, want: idsGetter},
+		{method: "ListURLs", exported: false, want: "urlsLister"},
 		{method: closeM, exported: false, want: "closer"},
 		{method: readLower, exported: true, want: reader},
 		{method: readLower, exported: false, want: "reader"},
@@ -270,7 +287,7 @@ func TestSuggestionIsAccepted(t *testing.T) {
 	verbs := []string{
 		read, closeM, copyM, stopM, visitM, validateM, "Open", "Create", "Update",
 		formatM, commitM, "Submit", "Begin", "Control", "Reset", "Audit",
-		"Flush", "Execute", "Handle", "Notify", "Run", "Get",
+		"Flush", "Execute", "Handle", "Notify", "Run", getWord,
 		getUser, getUserByID, readByte, marshalJSON, serveHTTP, roundTrip, readFrom, writeTo, editM,
 	}
 	for _, verb := range verbs {

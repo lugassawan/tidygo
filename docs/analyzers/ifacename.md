@@ -49,7 +49,9 @@ The spelling rules apply to the whole method name (`RoundTrip` → `RoundTripper
 
 The other words are kept all together or dropped all together: `GetUserByID` accepts `UserByIDGetter` and `Getter`, but not `UserGetter`. Words that are not in the method are never accepted (`FileReader` for `Read`).
 
-A word followed by a preposition (`At`, `By`, `For`, `From`, `In`, `Into`, `Of`, `On`, `To`, `With`) is accepted in place only, so `ReadFrom` takes `ReaderFrom` and neither `FromReader` nor `Reader`.
+A word followed by a preposition (`At`, `By`, `For`, `From`, `In`, `Into`, `Of`, `On`, `To`, `With`) is accepted in place only, so `ReadFrom` takes `ReaderFrom` and neither `FromReader` nor `Reader`. A preposition after the first word never takes the suffix itself (`Fromer`).
+
+A plural acronym is one word (`GetIDs` accepts `IDsGetter` and `idsGetter`).
 
 ## Skipped methods
 
@@ -73,7 +75,7 @@ These are accepted in addition to the derived spellings.
 - **Exported marker methods** without a predicate prefix are reported: `type Expr interface{ Expr() }` suggests `Exprer`. Use `ignored-methods`.
 - **Noun-phrase getters** such as `UserID` or `CreatedAt` are treated as verbs. Use `ignored-methods`.
 - **Partial names** are reported: `UserGetter` for `GetUserByID`.
-- **The alone form is permissive**: `Reader` passes for `ReadByte`, and because any word can supply it, `Stringer` passes for `WriteString`.
+- **The alone form is permissive**: `Reader` passes for `ReadByte`. Any word can supply it, so a name that describes a different action also passes, such as `Recorder` for `LoadRecord` or `Stringer` for `WriteString`.
 - **Type aliases** (`type X = interface{ Read() }`) are checked like any other declaration.
 
 ## Dependencies

@@ -21,6 +21,9 @@ func acceptedNames(method string) []string {
 	}
 	words := splitWords(method)
 	for i, word := range words {
+		if i > 0 && prepositions[word] {
+			continue // a preposition past the first word is never the verb
+		}
 		for _, noun := range agentNouns(word) {
 			names = append(names, wordForms(words, i, noun)...)
 		}
@@ -143,7 +146,12 @@ func startsWord(r []rune, i int) bool {
 		return true
 	}
 	// The last capital of an acronym starts the next word.
-	return unicode.IsUpper(prev) && i+1 < len(r) && unicode.IsLower(r[i+1])
+	return unicode.IsUpper(prev) && i+1 < len(r) && unicode.IsLower(r[i+1]) && !endsPlural(r, i)
+}
+
+// endsPlural reports whether r[i] closes a plural acronym (IDs, URLs).
+func endsPlural(r []rune, i int) bool {
+	return r[i+1] == 's' && (i+2 == len(r) || unicode.IsUpper(r[i+2]))
 }
 
 // isLatinateAte reports whether word is a verb like Validate or Create whose
