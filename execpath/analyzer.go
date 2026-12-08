@@ -53,12 +53,21 @@ func checkCall(pass *analysis.Pass, call *ast.CallExpr) {
 	}
 	arg := call.Args[index]
 	name, ok := constName(pass.TypesInfo, arg)
-	// Windows accepts both separators, and an empty name never resolves.
-	if !ok || name == "" || strings.ContainsAny(name, `/\`) {
+	if !ok || !searchesPath(name) {
 		return
 	}
 	pass.Reportf(arg.Pos(), "%s.%s searches PATH for %q; use an absolute path or one from configuration",
 		fn.Pkg().Name(), fn.Name(), name)
+}
+
+// searchesPath reports whether os/exec would look name up in PATH.
+func searchesPath(name string) bool {
+	switch name {
+	case "", ".", "..": // rejected before PATH is read
+		return false
+	}
+	// Windows accepts both separators.
+	return !strings.ContainsAny(name, `/\`)
 }
 
 func constName(info *types.Info, expr ast.Expr) (string, bool) {

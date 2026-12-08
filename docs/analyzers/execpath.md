@@ -22,7 +22,7 @@ A literal absolute path is not portable, because the same tool sits in different
 The following are not reported:
 
 - Names containing `/` or `\`, such as `/usr/bin/git` or `./tool`. The analyzer treats `\` as a separator on every platform because Windows does, although Unix still searches `PATH` for such a name.
-- The empty name `""`.
+- The names `""`, `"."`, and `".."`, which `os/exec` rejects without searching `PATH`.
 - Names that are not constants, such as variables, fields, and function results. Their values are not followed, so a configured value that is a bare name still searches `PATH`.
 - Calls through a function value, such as `run := exec.Command; run("git")`.
 - `exec.Cmd{Path: ...}` struct literals, which do not search `PATH`.

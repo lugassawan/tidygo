@@ -30,6 +30,8 @@ func ignored(ctx context.Context, name string) {
 	exec.Command("./tool")
 	exec.Command("bin\\tool")
 	exec.Command("")
+	exec.Command(".")
+	exec.LookPath("..")
 	exec.Command(name, "git")
 	exec.CommandContext(ctx, "/usr/bin/git", "git")
 	exec.LookPath(toolName())
