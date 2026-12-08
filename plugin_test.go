@@ -22,6 +22,7 @@ const (
 	elseIfElseKey    = "elseifelse"
 	enabledKey       = "enabled"
 	funcNameKey      = "funcname"
+	hardcodedIPKey   = "hardcodedip"
 	ifaceNameKey     = "ifacename"
 	allowedIface     = "Sink"
 	ignoredMethod    = "Expr"
@@ -166,6 +167,55 @@ func TestDecodeConfigMaxRejectsNegative(t *testing.T) {
 				t.Errorf("error %q does not name the setting", err)
 			}
 		})
+	}
+}
+
+func TestDecodeConfigHardcodedIP(t *testing.T) {
+	cfg, err := decodeConfig(map[string]any{hardcodedIPKey: map[string]any{enabledKey: true}})
+	if err != nil {
+		t.Fatalf("decodeConfig() error = %v", err)
+	}
+	if !cfg.hardcodedip {
+		t.Error("hardcodedip should be enabled")
+	}
+	_, err = decodeConfig(map[string]any{hardcodedIPKey: map[string]any{"enable": true}})
+	if err == nil || !strings.Contains(err.Error(), "enable") {
+		t.Errorf("decodeConfig() error = %v, want unknown nested key", err)
+	}
+}
+
+func TestBuildAnalyzersHardcodedIPIsOptIn(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		conf any
+	}{
+		{"nil", nil},
+		{"omitted", map[string]any{}},
+		{"empty", map[string]any{hardcodedIPKey: map[string]any{}}},
+		{"false", map[string]any{hardcodedIPKey: map[string]any{enabledKey: false}}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if buildAnalyzer(t, tc.conf, hardcodedIPKey) != nil {
+				t.Error("hardcodedip registered without being enabled")
+			}
+		})
+	}
+	got := buildAnalyzer(t, map[string]any{hardcodedIPKey: map[string]any{enabledKey: true}}, hardcodedIPKey)
+	if got == nil {
+		t.Fatal("enabled hardcodedip missing")
+	}
+	testdata, err := filepath.Abs(filepath.Join(hardcodedIPKey, "testdata"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	analysistest.Run(t, testdata, got, "example")
+}
+
+func TestBuildAnalyzersHardcodedIPIndependent(t *testing.T) {
+	for _, hardcoded := range []bool{false, true} {
+		for _, elseif := range []bool{false, true} {
+			assertIndependentOptIns(t, hardcoded, elseif)
+		}
 	}
 }
 
@@ -562,6 +612,42 @@ func TestNewPluginWiresMethodColocationConfigIntoAnalyzer(t *testing.T) {
 		t.Fatalf("resolving testdata: %v", err)
 	}
 	analysistest.Run(t, testdata, got, "suffix")
+}
+
+func assertIndependentOptIns(t *testing.T, hardcoded, elseif bool) {
+	t.Helper()
+	conf := map[string]any{
+		hardcodedIPKey: map[string]any{enabledKey: hardcoded},
+		elseIfElseKey:  map[string]any{enabledKey: elseif},
+	}
+	p, err := newPlugin(conf)
+	if err != nil {
+		t.Fatalf("newPlugin() error = %v", err)
+	}
+	analyzers, err := p.BuildAnalyzers()
+	if err != nil {
+		t.Fatalf("BuildAnalyzers() error = %v", err)
+	}
+	counts := map[string]int{}
+	for _, analyzer := range analyzers {
+		counts[analyzer.Name]++
+	}
+	for name, enabled := range map[string]bool{hardcodedIPKey: hardcoded, elseIfElseKey: elseif} {
+		want := 0
+		if enabled {
+			want = 1
+		}
+		if counts[name] != want {
+			t.Errorf(
+				"hardcodedip=%t elseifelse=%t: %s count = %d, want %d",
+				hardcoded,
+				elseif,
+				name,
+				counts[name],
+				want,
+			)
+		}
+	}
 }
 
 // buildAnalyzer builds the plugin from conf and returns the analyzer called name, or nil if it is not registered.

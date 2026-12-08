@@ -30,6 +30,7 @@ Each name links to the analyzer's page, grouped in the [index](docs/analyzers/RE
 | [`emptycomment`](docs/analyzers/emptycomment.md) | Forbids `/* */` comments that contain only whitespace and `*` |
 | [`emptyfunc`](docs/analyzers/emptyfunc.md) | Requires a comment inside function bodies with no statements |
 | [`funcname`](docs/analyzers/funcname.md) | Forbids underscores in function and method names (configurable) |
+| [`hardcodedip`](docs/analyzers/hardcodedip.md) | Reports hard-coded IP address literals (opt-in) |
 | [`ifacename`](docs/analyzers/ifacename.md) | Requires single-method interfaces to be named after their method (`Read` → `Reader`) (configurable) |
 | [`ifinitonly`](docs/analyzers/ifinitonly.md) | Forbids `if` init variables used only in the condition |
 | [`jwtnone`](docs/analyzers/jwtnone.md) | Reports use of the JWT `none` algorithm |
