@@ -1,13 +1,12 @@
 // Package ifacename defines an analyzer that requires a single-method interface
-// to be named after its method plus an agent-noun suffix (Read → Reader).
-// Config.AllowedNames exempts names that cannot be derived mechanically.
+// to be named after its method's agent noun (Read → Reader, GetUser → UserGetter).
+// Methods that are not verbs are skipped, and Config exempts what cannot be
+// derived mechanically.
 // See docs/analyzers/ifacename.md.
 package ifacename
 
 import (
 	"go/ast"
-	"strings"
-	"unicode"
 
 	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/analysis/passes/inspect"
@@ -18,6 +17,13 @@ import (
 type Config struct {
 	// AllowedNames lists interface names that are exempt from the check.
 	AllowedNames []string
+	// IgnoredMethods lists method names whose interfaces are skipped.
+	IgnoredMethods []string
+}
+
+type exemptions struct {
+	names   map[string]bool
+	methods map[string]bool
 }
 
 // Analyzer reports single-method interfaces that are not named after their
@@ -26,21 +32,26 @@ var Analyzer = New(Config{})
 
 // New builds an ifacename analyzer with the given configuration.
 func New(cfg Config) *analysis.Analyzer {
-	allowed := make(map[string]bool, len(cfg.AllowedNames))
-	for _, name := range cfg.AllowedNames {
-		allowed[name] = true
-	}
+	ex := exemptions{names: toSet(cfg.AllowedNames), methods: toSet(cfg.IgnoredMethods)}
 	return &analysis.Analyzer{
 		Name:     "ifacename",
-		Doc:      "requires single-method interfaces to be named after their method plus an agent-noun suffix",
+		Doc:      "requires single-method interfaces to be named after the agent noun of their verb method",
 		Requires: []*analysis.Analyzer{inspect.Analyzer},
 		Run: func(pass *analysis.Pass) (any, error) {
-			return run(pass, allowed)
+			return run(pass, ex)
 		},
 	}
 }
 
-func run(pass *analysis.Pass, allowed map[string]bool) (any, error) {
+func toSet(items []string) map[string]bool {
+	set := make(map[string]bool, len(items))
+	for _, item := range items {
+		set[item] = true
+	}
+	return set
+}
+
+func run(pass *analysis.Pass, ex exemptions) (any, error) {
 	insp, ok := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)
 	if !ok {
 		return nil, nil //nolint:nilnil // analysis framework guarantees type
@@ -55,13 +66,13 @@ func run(pass *analysis.Pass, allowed map[string]bool) (any, error) {
 		if !ok {
 			return
 		}
-		checkSpec(pass, allowed, ts)
+		checkSpec(pass, ex, ts)
 	})
 
 	return nil, nil //nolint:nilnil // analysis.Analyzer.Run conventionally returns (nil, nil)
 }
 
-func checkSpec(pass *analysis.Pass, allowed map[string]bool, ts *ast.TypeSpec) {
+func checkSpec(pass *analysis.Pass, ex exemptions, ts *ast.TypeSpec) {
 	iface, ok := ts.Type.(*ast.InterfaceType)
 	if !ok || ts.Name.Name == "_" {
 		return
@@ -71,7 +82,7 @@ func checkSpec(pass *analysis.Pass, allowed map[string]bool, ts *ast.TypeSpec) {
 		return // unexported sole method: a sealed or marker interface (isNode, apply)
 	}
 	name := ts.Name.Name
-	if allowed[name] || isAcceptedName(method, name) {
+	if ex.names[name] || ex.methods[method] || isNonVerb(method) || isAcceptedName(method, name) {
 		return
 	}
 	pass.Reportf(ts.Name.Pos(),
@@ -92,165 +103,4 @@ func singleMethod(iface *ast.InterfaceType) (string, bool) {
 		return "", false
 	}
 	return field.Names[0].Name, true
-}
-
-func isAcceptedName(method, name string) bool {
-	want := upperFirst(name)
-	for _, candidate := range acceptedNames(method) {
-		if upperFirst(candidate) == want {
-			return true
-		}
-	}
-	return false
-}
-
-// acceptedNames derives every name accepted for method: agent nouns of the whole
-// method name, plus agent nouns of its first camel-case word with the remainder
-// appended unchanged (ReadFrom → ReaderFrom).
-func acceptedNames(method string) []string {
-	names := agentNouns(method)
-	if word := firstWord(method); word != method {
-		rest := method[len(word):]
-		for _, noun := range agentNouns(word) {
-			names = append(names, noun+rest)
-		}
-	}
-	return names
-}
-
-func agentNouns(word string) []string {
-	r := []rune(word)
-	n := len(r)
-	if n == 0 {
-		return nil
-	}
-	nouns := []string{word + "er", word + "or"}
-	switch last := unicode.ToLower(r[n-1]); {
-	case last == 'e':
-		nouns = append(nouns, word+"r", string(r[:n-1])+"or")
-	case last == 'y' && n > 1 && isConsonant(r[n-2]):
-		nouns = append(nouns, string(r[:n-1])+"ier")
-	case endsConsonantVowelConsonant(r):
-		nouns = append(nouns, word+string(r[n-1])+"er")
-	}
-	return nouns
-}
-
-// suggest builds the example name for the diagnostic, cased to match whether the
-// offending interface is exported.
-func suggest(method string, exported bool) string {
-	word := firstWord(method)
-	noun := primaryNoun(word) + method[len(word):]
-	return caseFirst(noun, exported)
-}
-
-func primaryNoun(word string) string {
-	r := []rune(word)
-	n := len(r)
-	if n == 0 {
-		return word
-	}
-	switch last := unicode.ToLower(r[n-1]); {
-	case isLatinateAte(word):
-		return string(r[:n-1]) + "or"
-	case last == 'e':
-		return word + "r"
-	case last == 'y' && n > 1 && isConsonant(r[n-2]):
-		return string(r[:n-1]) + "ier"
-	case endsConsonantVowelConsonant(r) && vowelGroups(r) == 1:
-		return word + string(r[n-1]) + "er"
-	default:
-		return word + "er"
-	}
-}
-
-// firstWord returns the first camel-case word of name, keeping a leading
-// acronym together (HTTPServe → HTTP, ReadFrom → Read, ID → ID).
-func firstWord(name string) string {
-	r := []rune(name)
-	if len(r) < 2 {
-		return name
-	}
-	i := 1
-	if unicode.IsUpper(r[0]) && unicode.IsUpper(r[1]) {
-		for i < len(r) && unicode.IsUpper(r[i]) {
-			i++
-		}
-		if i < len(r) {
-			i-- // the last capital starts the next word
-		}
-		return string(r[:i])
-	}
-	for i < len(r) && !unicode.IsUpper(r[i]) {
-		i++
-	}
-	return string(r[:i])
-}
-
-// isLatinateAte reports whether word is a verb like Validate or Create whose
-// agent noun takes -or (Validator, Creator) rather than -r. Update is the
-// common exception (Updater).
-func isLatinateAte(word string) bool {
-	lower := strings.ToLower(word)
-	return len(lower) > 4 && strings.HasSuffix(lower, "ate") && !strings.HasSuffix(lower, "pdate")
-}
-
-func isVowel(r rune) bool {
-	switch unicode.ToLower(r) {
-	case 'a', 'e', 'i', 'o', 'u':
-		return true
-	}
-	return false
-}
-
-func isConsonant(r rune) bool {
-	return unicode.IsLetter(r) && !isVowel(r)
-}
-
-// endsConsonantVowelConsonant reports whether r ends in a consonant-vowel-consonant
-// triple whose final letter is not w, x or y (which do not double: Show → Shower).
-func endsConsonantVowelConsonant(r []rune) bool {
-	n := len(r)
-	if n < 3 {
-		return false
-	}
-	switch unicode.ToLower(r[n-1]) {
-	case 'w', 'x', 'y':
-		return false
-	}
-	return isConsonant(r[n-3]) && isVowel(r[n-2]) && isConsonant(r[n-1])
-}
-
-// vowelGroups counts runs of consecutive vowels, a rough syllable count.
-func vowelGroups(r []rune) int {
-	groups := 0
-	inGroup := false
-	for _, c := range r {
-		if isVowel(c) {
-			if !inGroup {
-				groups++
-			}
-			inGroup = true
-		} else {
-			inGroup = false
-		}
-	}
-	return groups
-}
-
-func upperFirst(s string) string {
-	return caseFirst(s, true)
-}
-
-func caseFirst(s string, upper bool) string {
-	r := []rune(s)
-	if len(r) == 0 {
-		return s
-	}
-	if upper {
-		r[0] = unicode.ToUpper(r[0])
-	} else {
-		r[0] = unicode.ToLower(r[0])
-	}
-	return string(r)
 }

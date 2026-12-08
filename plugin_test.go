@@ -23,7 +23,8 @@ const (
 	enabledKey       = "enabled"
 	funcNameKey      = "funcname"
 	ifaceNameKey     = "ifacename"
-	handlerIface     = "Handler"
+	allowedIface     = "Sink"
+	ignoredMethod    = "Expr"
 	maxBoolOpsKey    = "maxboolops"
 	maxCasesKey      = "maxcases"
 	maxCaseLinesKey  = "maxcaselines"
@@ -83,12 +84,12 @@ func TestDecodeConfig(t *testing.T) {
 
 func TestDecodeConfigIfaceName(t *testing.T) {
 	t.Run("allowed-names reaches the ifacename config", func(t *testing.T) {
-		conf := map[string]any{ifaceNameKey: map[string]any{"allowed-names": []any{handlerIface, "Reader"}}}
+		conf := map[string]any{ifaceNameKey: map[string]any{"allowed-names": []any{allowedIface, "Reader"}}}
 		got, err := decodeConfig(conf)
 		if err != nil {
 			t.Fatalf("decodeConfig() error = %v", err)
 		}
-		want := ifacename.Config{AllowedNames: []string{handlerIface, "Reader"}}
+		want := ifacename.Config{AllowedNames: []string{allowedIface, "Reader"}}
 		if !slices.Equal(got.ifacename.AllowedNames, want.AllowedNames) {
 			t.Errorf("decodeConfig() ifacename = %+v, want %+v", got.ifacename, want)
 		}
@@ -97,8 +98,19 @@ func TestDecodeConfigIfaceName(t *testing.T) {
 		}
 	})
 
+	t.Run("ignored-methods reaches the ifacename config", func(t *testing.T) {
+		conf := map[string]any{ifaceNameKey: map[string]any{"ignored-methods": []any{ignoredMethod}}}
+		got, err := decodeConfig(conf)
+		if err != nil {
+			t.Fatalf("decodeConfig() error = %v", err)
+		}
+		if want := []string{ignoredMethod}; !slices.Equal(got.ifacename.IgnoredMethods, want) {
+			t.Errorf("decodeConfig() ifacename = %+v, want IgnoredMethods=%v", got.ifacename, want)
+		}
+	})
+
 	t.Run("unknown ifacename key is rejected", func(t *testing.T) {
-		conf := map[string]any{ifaceNameKey: map[string]any{"allowed-name": []any{handlerIface}}}
+		conf := map[string]any{ifaceNameKey: map[string]any{"allowed-name": []any{allowedIface}}}
 		_, err := decodeConfig(conf)
 		if err == nil {
 			t.Fatal("decodeConfig() error = nil, want unknown-field error")
@@ -357,7 +369,10 @@ func TestNewPluginWiresMaxCaseLinesConfigIntoAnalyzer(t *testing.T) {
 }
 
 func TestNewPluginWiresIfaceNameConfigIntoAnalyzer(t *testing.T) {
-	p, err := newPlugin(map[string]any{ifaceNameKey: map[string]any{"allowed-names": []any{handlerIface}}})
+	p, err := newPlugin(map[string]any{ifaceNameKey: map[string]any{
+		"allowed-names":   []any{allowedIface},
+		"ignored-methods": []any{ignoredMethod},
+	}})
 	if err != nil {
 		t.Fatalf("newPlugin() error = %v", err)
 	}
@@ -374,12 +389,12 @@ func TestNewPluginWiresIfaceNameConfigIntoAnalyzer(t *testing.T) {
 	if got == nil {
 		t.Fatal("BuildAnalyzers() has no ifacename analyzer")
 	}
-	// The allowed package only passes if allowed-names reached the analyzer.
+	// Each package only passes if its setting reached the analyzer.
 	testdata, err := filepath.Abs(filepath.Join("ifacename", "testdata"))
 	if err != nil {
 		t.Fatalf("resolving testdata: %v", err)
 	}
-	analysistest.Run(t, testdata, got, "allowed")
+	analysistest.Run(t, testdata, got, "allowed", "ignored")
 }
 
 func TestDecodeConfigNoLocalStruct(t *testing.T) {

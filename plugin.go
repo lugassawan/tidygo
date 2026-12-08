@@ -71,7 +71,8 @@ type elseIfElseSettings struct {
 }
 
 type ifaceNameSettings struct {
-	AllowedNames []string `json:"allowed-names"`
+	AllowedNames   []string `json:"allowed-names"`
+	IgnoredMethods []string `json:"ignored-methods"`
 }
 
 // maxSettings is the settings block shared by the analyzers that take a single limit.
@@ -223,10 +224,13 @@ func decodeConfig(conf any) (config, error) {
 		return config{}, err
 	}
 	return config{
-		dupfunc:          dupfunc.Config{MinStmts: s.DupFunc.MinStatements},
-		elseifelse:       s.ElseIfElse.Enabled,
-		funcname:         funcname.Config{IncludeVars: s.FuncName.IncludeVars},
-		ifacename:        ifacename.Config{AllowedNames: s.IfaceName.AllowedNames},
+		dupfunc:    dupfunc.Config{MinStmts: s.DupFunc.MinStatements},
+		elseifelse: s.ElseIfElse.Enabled,
+		funcname:   funcname.Config{IncludeVars: s.FuncName.IncludeVars},
+		ifacename: ifacename.Config{
+			AllowedNames:   s.IfaceName.AllowedNames,
+			IgnoredMethods: s.IfaceName.IgnoredMethods,
+		},
 		maxboolops:       maxboolops.Config{Max: s.MaxBoolOps.Max},
 		maxcaselines:     maxcaselines.Config{Max: s.MaxCaseLines.Max},
 		maxcases:         maxcases.Config{Max: s.MaxCases.Max},
